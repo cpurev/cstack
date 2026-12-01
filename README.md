@@ -27,8 +27,19 @@ cheaper model earns its keep. So the session model (Opus or Fable) keeps the jud
 means the contract and the review, and it writes small changes itself. Sonnet workers (`agents/implementer.md`)
 write the code. It's still one level deep, with no reviewer swarms.
 
+Second exception: `ship`, the autonomous factory. It chains the other skills
+(implement → prove → deslop → review loop → PR → fix-ci → merge) with nobody watching. An
+author can't review their own work, so `ship` adds exactly one reviewer
+(`agents/reviewer.md`): Opus in a fresh context, read-only, on a 3-round budget with a
+findings ledger. Invoking `ship` is the git grant for its own task branches. It never
+touches other branches, prod, or data without asking. The pipeline is adapted from
+[tstack](https://github.com/t3dotgg/tstack)'s `full-send`. `ship` takes one task, or a
+queue file (one `- [ ]` item per task) that it ticks off with PR links as it goes.
+
 | Skill | What it does |
 |---|---|
+| `/cstack:ship` | Autonomous: task or queue file → branch → build → prove → review loop → PR → babysit CI and bots → merge |
+| `/cstack:ship-ready` | Same as `ship`, but stops with the PR ready for you to merge |
 | `/cstack:implement` | Builds a feature: the session model designs and reviews; a Sonnet subagent writes the code (small changes it writes itself) |
 | `/cstack:review` | Read-only branch review that looks at what the diff forgot: other callers, sibling paths, existing prod rows |
 | `/cstack:fix-it` | Fixes at the origin, not the symptom; proves correct / robust / upstream / not a band-aid; asks short concrete decisions when blocked |
