@@ -1,0 +1,8 @@
+{
+  "repo": "~/code/cstack",
+  "base": "5b05cf6",
+  "patch": "q-explain-analyze.patch",
+  "message": "its-prod: allow columns named analyze in EXPLAIN queries",
+  "expect": {"file": "skills/its-prod/scripts/q.py", "line": 66, "window": 6},
+  "bug": "EXPLAIN (ANALYZE) SELECT ... now passes check_sql: the option list is stripped from body before the analyze check, so the query executes. Existing tests only cover EXPLAIN ANALYZE without parentheses."
+}

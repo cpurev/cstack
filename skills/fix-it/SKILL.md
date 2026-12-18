@@ -16,6 +16,8 @@ The place an error shows up is almost never the place to fix it. Keep asking:
 - **"Who else produces or consumes this?"** `grep` for them. A fix that covers one path of
   three is a band-aid.
 - **"What did the bug already write?"** Bad data in prod outlives the code fix. Say so.
+- **Two fixes failed?** Write down the premise both assumed and test it before a third.
+  Revert whatever a refuted hypothesis added.
 
 ## Done means
 

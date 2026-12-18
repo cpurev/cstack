@@ -14,6 +14,8 @@ description: Get a PR's failing CI checks green by fixing the first real error a
   may need updating. Decide from the intent of the change, not from which edit is smaller.
 - **Passes locally, fails in CI?** That's an environment difference (versions, env vars,
   timezone, test order, missing service). Find it; don't patch around it.
+- **Two fixes failed?** Write down the premise both assumed and test it before a third.
+  Revert whatever a refuted hypothesis added.
 
 ## Budget
 

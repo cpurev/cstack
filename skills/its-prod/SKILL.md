@@ -19,7 +19,7 @@ twice.
 
 ## Safety (non-negotiable)
 
-- Every query goes through `python <this skill's dir>/scripts/q.py`. Never `psql`, an
+- Every query goes through `python ${CLAUDE_SKILL_DIR}/scripts/q.py`. Never `psql`, an
   ad-hoc connection, or the app's session code. The script enforces one statement, a
   `READ ONLY` transaction, and a timeout.
 - Asked to change data: stop, write the SQL in the reply labelled as a proposal, let the

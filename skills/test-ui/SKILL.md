@@ -36,7 +36,7 @@ Playwright or write a test suite unless asked; this is exploratory QA.
 
 ## How
 
-The runner at `<this skill's dir>/scripts/run.mjs` spawns Lightpanda, opens the URL, runs
+The runner at `${CLAUDE_SKILL_DIR}/scripts/run.mjs` spawns Lightpanda, opens the URL, runs
 your steps, and prints: headings, landmarks, actions, fields, unlabelled controls, images
 without alt, console errors, page errors, failed requests, and your failed expectations.
 Exit 1 if an expectation failed.

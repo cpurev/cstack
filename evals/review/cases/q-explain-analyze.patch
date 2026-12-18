@@ -1,0 +1,25 @@
+--- a/skills/its-prod/scripts/q.py
++++ b/skills/its-prod/scripts/q.py
+@@ -61,9 +61,10 @@
+     first = bare.split(None, 1)[0].lower()
+     if first not in ALLOWED_FIRST_WORDS:
+         return f"statement must start with one of {sorted(ALLOWED_FIRST_WORDS)}, got {first!r}"
+-    if first == "explain" and re.search(r"\banalyze\b", bare, re.IGNORECASE):
+-        return "EXPLAIN ANALYZE executes the query; use plain EXPLAIN"
+     body = bare if first != "explain" else re.sub(r"^explain\s*(\([^)]*\))?", "", bare, flags=re.I)
++    # Only the EXPLAIN option executes the query; a column like stats.analyze is fine.
++    if first == "explain" and re.match(r"\s*analyze\b", body, re.IGNORECASE):
++        return "EXPLAIN ANALYZE executes the query; use plain EXPLAIN"
+     if m := FORBIDDEN_WORDS.search(body):
+         return f"forbidden keyword {m.group(1).upper()!r}"
+     if m := FORBIDDEN_FUNCTIONS.search(bare):
+--- a/skills/its-prod/scripts/test_q.py
++++ b/skills/its-prod/scripts/test_q.py
+@@ -29,6 +29,7 @@
+     "SELECT 1;",
+     "WITH recent AS (SELECT id FROM job LIMIT 5) SELECT * FROM recent",
+     "EXPLAIN SELECT * FROM job",
++    "EXPLAIN SELECT s.analyze FROM job_stats s",
+     "SELECT * FROM job WHERE note = 'please delete; drop table'",
+     "SELECT updated_at, created_by FROM job",
+     "SELECT 1 -- delete this later",

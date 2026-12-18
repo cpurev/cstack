@@ -1,6 +1,7 @@
 # cstack
 
-Lightweight, fast Claude Code skills. One model, no subagents, a few KB each.
+Lightweight, fast Claude Code skills. One model, no subagents (with three stated exceptions),
+a few KB each, plus a guard hook that stops destructive shell commands.
 
 ## Why cstack
 
@@ -34,20 +35,27 @@ author can't review their own work, so `ship` adds exactly one reviewer
 findings ledger. Invoking `ship` is the git grant for its own task branches. It never
 touches other branches, prod, or data without asking. The pipeline is adapted from
 [tstack](https://github.com/t3dotgg/tstack)'s `full-send`. `ship` takes one task, or a
-queue file (one `- [ ]` item per task) that it ticks off with PR links as it goes.
+queue file (one `- [ ]` item per task) that it ticks off with PR links as it goes. `ship` and
+`ship-ready` only run when you type them: casual "ship it" never starts an autonomous merge.
+
+Third exception: `review --second`. gstack's published evals are the one place extra
+reviewers clearly paid off: a second independent reviewer added +10 to +14 points of
+planted-bug recall. So `review` can spawn the same fresh-context reviewer (and `codex`, if
+installed) on request. It's opt-in because it roughly doubles the cost; on risky diffs the
+review tells you to rerun with it.
 
 | Skill | What it does |
 |---|---|
 | `/cstack:ship` | Autonomous: task or queue file → branch → build → prove → review loop → PR → babysit CI and bots → merge |
 | `/cstack:ship-ready` | Same as `ship`, but stops with the PR ready for you to merge |
 | `/cstack:implement` | Builds a feature: the session model designs and reviews; a Sonnet subagent writes the code (small changes it writes itself) |
-| `/cstack:review` | Read-only branch review that looks at what the diff forgot: other callers, sibling paths, existing prod rows |
+| `/cstack:review` | Read-only branch review that looks at what the diff forgot: other callers, sibling paths, existing prod rows. `--second` adds an independent fresh-context reviewer |
 | `/cstack:fix-it` | Fixes at the origin, not the symptom; proves correct / robust / upstream / not a band-aid; asks short concrete decisions when blocked |
 | `/cstack:fix-ci` | Gets checks green: is it this branch, first error, test or code wrong, local vs CI difference |
 | `/cstack:its-prod` | Read-only prod database investigation: try to disprove, watch the denominator, cite the queries. Read-only enforced by `scripts/q.py` |
 | `/cstack:test-ui` | Drives a web UI in Lightpanda like an impatient user: wrong starts, empty submits, outcomes not absence of errors, unlabelled controls. Functional and semantic, not visual |
 | `/cstack:deslop` | Removes slop the branch added: "would this file's author have written this line?" |
-| `/cstack:not-ai` | Edits prose to say the specific thing in the author's voice, without inventing anything |
+| `/cstack:not-ai` | Edits prose to say the specific thing in the author's voice, without inventing anything. Catches staged points, rhythm-by-rule, inflation, chat residue |
 
 ## Install (local)
 
@@ -83,6 +91,36 @@ Only the non-obvious steps, and a fixed output shape.
 Test for each line: would the model do this anyway? If yes, delete it.
 
 Bump `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
+
+## Guard hook
+
+Installing the plugin turns on `hooks/guard.py`, a `PreToolUse` hook on every Bash call. It's
+silent unless a command matches:
+
+- **Denied:** recursive delete of `/`, `~`, a system folder or `~/.ssh`-style folder;
+  force-push or remote delete of `main`, `master`, or the remote's default branch; `mkfs`;
+  `dd` onto a device.
+- **Asks first:** other recursive deletes (temp, scratch, and build dirs like
+  `node_modules`/`dist` are exempt, including `cd`-into-scratch and `S=/tmp/x; rm -rf $S`),
+  plain force-push, remote branch delete, `reset --hard`/`checkout --`/`restore` with
+  uncommitted work, `clean -f`, `stash drop`, `branch -D`, history rewrites, SQL
+  `DROP`/`TRUNCATE`/unscoped `DELETE` through a client, database resets, cloud and cluster
+  deletes.
+
+`--force-with-lease` to a non-default branch is allowed, so `ship` works unattended. Replayed
+over 10,566 real Bash commands from past sessions, it flagged 6, all genuine. It's string
+matching, not a sandbox. `CSTACK_GUARD=off` disables it. Tests:
+`python3 -m unittest hooks/test_guard.py`. Idea from gstack's `/careful`; the code is new
+and about 300 lines instead of 2,000.
+
+## Evals
+
+`evals/review/run.py` checks the README's core bet: does `/cstack:review` catch more than a
+plain "review this branch" prompt, and does `--second` earn its cost? It runs each arm with
+`claude -p` on throwaway clones carrying one planted bug, grades by file:line, and prints
+catch rate, $/run and seconds/run. The seed case plants a bug in `its-prod`'s `q.py`; real
+signal needs 15+ cases from your product repos (merged PRs plus the kind of bug that
+reached prod). See the docstring for the case format. Each run costs real API money.
 
 ## its-prod setup
 
@@ -124,4 +162,8 @@ blaming the app.
 
 ## Credits
 
-`not-ai` is adapted from `not-ai` 3.0 by udaysharmadev.
+`not-ai` is adapted from `not-ai` 3.0 by udaysharmadev, with patterns from blader/humanizer
+and adewale/anti-slop-writing (all MIT). The guard and the eval idea come from
+[gstack](https://github.com/garrytan/gstack); the rebase patch-id check, the comment-as-data
+rule, and the failed-premise angle in `fix-it`/`fix-ci` from
+[pstack](https://github.com/cursor/plugins/tree/main/pstack).

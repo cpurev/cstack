@@ -1,6 +1,7 @@
 ---
 name: ship-ready
-description: Same autonomous pipeline as ship, but stops with each PR ready for the user to merge. Never merges. Use for /ship-ready, "ship but don't merge", "full stop", "get it to ready".
+description: Same autonomous pipeline as ship, but stops with each PR ready for the user to merge. Never merges. Use for /ship-ready.
+disable-model-invocation: true
 ---
 
 # ship-ready
